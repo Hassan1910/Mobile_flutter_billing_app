@@ -29,3 +29,10 @@ class DeleteProduct extends ProductEvent {
   @override
   List<Object> get props => [id];
 }
+
+class BulkUpsertProducts extends ProductEvent {
+  final List<Product> products;
+  const BulkUpsertProducts(this.products);
+  @override
+  List<Object> get props => [products];
+}

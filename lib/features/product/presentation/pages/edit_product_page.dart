@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../bloc/product_bloc.dart';
 import '../../domain/entities/product.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -18,26 +19,51 @@ class EditProductPage extends StatefulWidget {
 }
 
 class _EditProductPageState extends State<EditProductPage> {
+  static const List<String> _suggestedCategories = [
+    'General',
+    'Groceries',
+    'Beverages',
+    'Snacks',
+    'Household',
+  ];
+
   final _formKey = GlobalKey<FormState>();
+  late TextEditingController _categoryController;
   late String _name;
   late double _price;
+  late int _stock;
+  late int _lowStockThreshold;
 
   @override
   void initState() {
     super.initState();
     _name = widget.product.name;
     _price = widget.product.price;
+    _stock = widget.product.stock;
+    _lowStockThreshold = widget.product.lowStockThreshold;
+    _categoryController = TextEditingController(text: widget.product.category);
+  }
+
+  @override
+  void dispose() {
+    _categoryController.dispose();
+    super.dispose();
   }
 
   void _submit() {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
 
-      final updatedProduct = Product(
-        id: widget.product.id,
-        name: _name,
-        barcode: widget.product.barcode,
+      final category = _categoryController.text.trim().isEmpty
+          ? 'General'
+          : _categoryController.text.trim();
+
+      final updatedProduct = widget.product.copyWith(
+        name: _name.trim(),
         price: _price,
+        stock: _stock,
+        category: category,
+        lowStockThreshold: _lowStockThreshold,
       );
 
       context.read<ProductBloc>().add(UpdateProduct(updatedProduct));
@@ -47,6 +73,10 @@ class _EditProductPageState extends State<EditProductPage> {
 
   @override
   Widget build(BuildContext context) {
+    final shopState = context.watch<ShopBloc>().state;
+    final currencySymbol =
+        shopState is ShopLoaded ? shopState.shop.currencySymbol : '₹';
+
     return Scaffold(
         appBar: AppBar(
           elevation: 0,
@@ -113,21 +143,88 @@ class _EditProductPageState extends State<EditProductPage> {
                   ),
                   const SizedBox(height: 24),
 
+                  const InputLabel(text: 'Category'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _suggestedCategories.map((cat) {
+                      final selected = _categoryController.text.trim() == cat;
+                      return ChoiceChip(
+                        label: Text(cat),
+                        selected: selected,
+                        onSelected: (_) {
+                          setState(() {
+                            _categoryController.text = cat;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _categoryController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Groceries',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 24),
+
                   const InputLabel(text: 'Price'),
 
                   TextFormField(
                     initialValue: _price.toStringAsFixed(2),
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      prefixText: '₹ ',
-                      prefixStyle: TextStyle(
+                    decoration: InputDecoration(
+                      prefixText: '$currencySymbol ',
+                      prefixStyle: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
                           color: Colors.black),
                     ),
                     validator: AppValidators.price,
-                    onSaved: (value) => _price = double.parse(value!),
+                    onSaved: (value) => _price = double.parse(value!.trim()),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const InputLabel(text: 'Stock Quantity'),
+                            TextFormField(
+                              initialValue: _stock.toString(),
+                              keyboardType: TextInputType.number,
+                              validator: (v) => AppValidators.nonNegativeInt(v,
+                                  fieldName: 'stock'),
+                              onSaved: (value) =>
+                                  _stock = int.parse(value!.trim()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const InputLabel(text: 'Low-Stock Alert'),
+                            TextFormField(
+                              initialValue: _lowStockThreshold.toString(),
+                              keyboardType: TextInputType.number,
+                              validator: (v) => AppValidators.nonNegativeInt(v,
+                                  fieldName: 'threshold'),
+                              onSaved: (value) =>
+                                  _lowStockThreshold = int.parse(value!.trim()),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

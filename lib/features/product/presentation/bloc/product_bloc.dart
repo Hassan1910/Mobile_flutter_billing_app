@@ -23,6 +23,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<AddProduct>(_onAddProduct);
     on<UpdateProduct>(_onUpdateProduct);
     on<DeleteProduct>(_onDeleteProduct);
+    on<BulkUpsertProducts>(_onBulkUpsertProducts);
   }
 
   Future<void> _onLoadProducts(
@@ -83,5 +84,24 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
         add(LoadProducts());
       },
     );
+  }
+
+  Future<void> _onBulkUpsertProducts(
+      BulkUpsertProducts event, Emitter<ProductState> emit) async {
+    if (event.products.isEmpty) return;
+    emit(state.copyWith(status: ProductStatus.loading));
+    for (final product in event.products) {
+      final result = await updateProductUseCase(product);
+      if (result.isLeft()) {
+        final message = result.fold((f) => f.message, (_) => 'Import failed');
+        emit(state.copyWith(status: ProductStatus.error, message: message));
+        return;
+      }
+    }
+    emit(state.copyWith(
+      status: ProductStatus.success,
+      message: 'Imported ${event.products.length} products',
+    ));
+    add(LoadProducts());
   }
 }

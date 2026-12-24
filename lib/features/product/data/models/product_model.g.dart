@@ -20,15 +20,17 @@ class ProductModelAdapter extends TypeAdapter<ProductModel> {
       id: fields[0] as String,
       name: fields[1] as String,
       barcode: fields[2] as String,
-      price: fields[3] as double,
-      stock: fields[4] as int,
+      price: (fields[3] as num).toDouble(),
+      stock: (fields[4] as int?) ?? 0,
+      category: (fields[5] as String?) ?? 'General',
+      lowStockThreshold: (fields[6] as int?) ?? 5,
     );
   }
 
   @override
   void write(BinaryWriter writer, ProductModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +40,11 @@ class ProductModelAdapter extends TypeAdapter<ProductModel> {
       ..writeByte(3)
       ..write(obj.price)
       ..writeByte(4)
-      ..write(obj.stock);
+      ..write(obj.stock)
+      ..writeByte(5)
+      ..write(obj.category)
+      ..writeByte(6)
+      ..write(obj.lowStockThreshold);
   }
 
   @override

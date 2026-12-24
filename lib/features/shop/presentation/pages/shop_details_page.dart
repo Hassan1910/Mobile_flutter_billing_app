@@ -16,6 +16,8 @@ class ShopDetailsPage extends StatefulWidget {
 }
 
 class _ShopDetailsPageState extends State<ShopDetailsPage> {
+  static const List<String> _presetCurrencies = ['₹', r'$', 'KSh', '€', '£'];
+
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _address1Controller;
@@ -23,6 +25,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   late TextEditingController _phoneController;
   late TextEditingController _upiController;
   late TextEditingController _footerController;
+  late TextEditingController _currencyController;
+  late TextEditingController _taxRateController;
+  bool _initialized = false;
 
   @override
   void initState() {
@@ -33,20 +38,34 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _phoneController = TextEditingController();
     _upiController = TextEditingController();
     _footerController = TextEditingController();
+    _currencyController = TextEditingController(text: '₹');
+    _taxRateController = TextEditingController(text: '0');
 
     // Load shop data
     context.read<ShopBloc>().add(LoadShopEvent());
   }
 
   void _updateControllers(Shop shop) {
-    if (_nameController.text.isEmpty && shop.name.isNotEmpty) {
+    if (!_initialized) {
+      _initialized = true;
       _nameController.text = shop.name;
       _address1Controller.text = shop.addressLine1;
       _address2Controller.text = shop.addressLine2;
       _phoneController.text = shop.phoneNumber;
       _upiController.text = shop.upiId;
       _footerController.text = shop.footerText;
+      _currencyController.text =
+          shop.currencySymbol.trim().isEmpty ? '₹' : shop.currencySymbol;
+      _taxRateController.text = _formatRate(shop.taxRatePercent);
+      setState(() {});
     }
+  }
+
+  String _formatRate(double rate) {
+    if (rate == rate.truncateToDouble()) {
+      return rate.toInt().toString();
+    }
+    return rate.toString();
   }
 
   @override
@@ -57,18 +76,26 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _phoneController.dispose();
     _upiController.dispose();
     _footerController.dispose();
+    _currencyController.dispose();
+    _taxRateController.dispose();
     super.dispose();
   }
 
   void _saveShop() {
     if (_formKey.currentState!.validate()) {
+      final parsedTax = double.tryParse(_taxRateController.text.trim()) ?? 0.0;
+      final currency = _currencyController.text.trim().isEmpty
+          ? '₹'
+          : _currencyController.text.trim();
       final shop = Shop(
-        name: _nameController.text,
-        addressLine1: _address1Controller.text,
-        addressLine2: _address2Controller.text,
-        phoneNumber: _phoneController.text,
-        upiId: _upiController.text,
-        footerText: _footerController.text,
+        name: _nameController.text.trim(),
+        addressLine1: _address1Controller.text.trim(),
+        addressLine2: _address2Controller.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        upiId: _upiController.text.trim(),
+        footerText: _footerController.text.trim(),
+        currencySymbol: currency,
+        taxRatePercent: parsedTax,
       );
 
       context.read<ShopBloc>().add(UpdateShopEvent(shop));
@@ -131,47 +158,93 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                       validator: AppValidators.required('Required'),
                     ),
                     const SizedBox(height: 15),
-                    const InputLabel(text: 'Address Line 1'),
+                    const InputLabel(text: 'Address Line 1 (Optional)'),
                     _buildTextField(
                       controller: _address1Controller,
-                      hint: 'Samrajpet, Mecheri',
-                      validator: AppValidators.required('Required'),
+                      hint: 'e.g. 123 Market Street',
                     ),
                     const SizedBox(height: 15),
                     const InputLabel(text: 'Address Line 2 (Optional)'),
                     _buildTextField(
                       controller: _address2Controller,
-                      hint: 'Salem - 636453',
+                      hint: 'e.g. City - Postal Code',
                     ),
                     const SizedBox(height: 15),
-                    const InputLabel(text: 'Phone Number'),
+                    const InputLabel(text: 'Phone Number (Optional)'),
                     _buildTextField(
                       controller: _phoneController,
-                      hint: '+91 7010674588',
+                      hint: 'e.g. +254 700 000000',
                       keyboardType: TextInputType.phone,
-                      validator: AppValidators.required('Required'),
                     ),
                     const SizedBox(height: 15),
-                    const InputLabel(text: 'UPI ID'),
+                    const InputLabel(text: 'UPI ID (Optional)'),
                     _buildTextField(
                       controller: _upiController,
-                      hint: 'dineshsowndar@oksbi',
+                      hint: 'e.g. merchant@bank',
+                      textCapitalization: TextCapitalization.none,
+                    ),
+                    const SizedBox(height: 24),
+                    Text('Billing & Tax Defaults',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                          color: AppTheme.primaryColor.withValues(alpha: 0.8),
+                        )),
+                    const SizedBox(height: 12),
+                    const InputLabel(text: 'Currency Symbol'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _presetCurrencies.map((symbol) {
+                        final selected =
+                            _currencyController.text.trim() == symbol;
+                        return ChoiceChip(
+                          label: Text(symbol),
+                          selected: selected,
+                          onSelected: (_) {
+                            setState(() {
+                              _currencyController.text = symbol;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildTextField(
+                      controller: _currencyController,
+                      hint: 'e.g. ₹, KSh, \$',
+                      textCapitalization: TextCapitalization.none,
+                      onChanged: (_) => setState(() {}),
+                      validator: AppValidators.required(
+                          'Please enter a currency symbol'),
+                    ),
+                    const SizedBox(height: 15),
+                    const InputLabel(text: 'Default Tax Rate (%)'),
+                    _buildTextField(
+                      controller: _taxRateController,
+                      hint: '0',
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      textCapitalization: TextCapitalization.none,
+                      suffixText: '%',
+                      validator: AppValidators.percentage,
                     ),
                     const SizedBox(height: 15),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const InputLabel(text: 'Receipt Footer Text'),
-                        Text('Max 150 chars',
+                        Text('Max 120 chars',
                             style: TextStyle(
                                 fontSize: 11, color: Colors.grey[400])),
                       ],
                     ),
                     _buildTextField(
                       controller: _footerController,
-                      hint: 'Thank you, Visit again!!!',
+                      hint: 'Thank you! Visit again.',
                       maxLines: 2,
-                      maxLength: 60,
+                      maxLength: 120,
                     ),
                   ],
                 ),
@@ -192,6 +265,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     TextInputType? keyboardType,
     int maxLines = 1,
     int? maxLength,
+    String? suffixText,
+    TextCapitalization textCapitalization = TextCapitalization.words,
+    ValueChanged<String>? onChanged,
     String? Function(String?)? validator,
   }) {
     return TextFormField(
@@ -199,10 +275,12 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       keyboardType: keyboardType,
       maxLines: maxLines,
       maxLength: maxLength,
-      textCapitalization: TextCapitalization.words,
+      textCapitalization: textCapitalization,
+      onChanged: onChanged,
       validator: validator,
       decoration: InputDecoration(
         hintText: hint,
+        suffixText: suffixText,
       ),
     );
   }

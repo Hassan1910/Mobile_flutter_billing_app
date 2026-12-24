@@ -1,10 +1,17 @@
+import 'package:fpdart/fpdart.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import '../../../../core/data/hive_database.dart';
+import '../../../../core/error/failure.dart';
 import '../../../../core/utils/printer_helper.dart';
+import '../../../orders/domain/entities/sale_order.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/repositories/printer_repository.dart';
 
 class PrinterRepositoryImpl implements PrinterRepository {
   final PrinterHelper _printerHelper = PrinterHelper();
+
+  @override
+  bool get isConnected => _printerHelper.isConnected;
 
   @override
   Future<List<BluetoothInfo>> scanDevices() async {
@@ -50,5 +57,62 @@ class PrinterRepositoryImpl implements PrinterRepository {
   Future<void> testPrint(String shopName) async {
     await _printerHelper
         .printText("Test Print\n\n$shopName\n\n----------------\n\n");
+  }
+
+  @override
+  Future<Either<Failure, void>> printOrderReceipt({
+    required Shop shop,
+    required SaleOrder order,
+  }) async {
+    try {
+      if (!_printerHelper.isConnected) {
+        final savedMac = getSavedPrinterMac();
+        if (savedMac == null || savedMac.isEmpty) {
+          return const Left(
+            CacheFailure('Printer not connected & no saved printer found!'),
+          );
+        }
+        final connected = await _printerHelper.connect(savedMac);
+        if (!connected) {
+          return const Left(
+            CacheFailure('Failed to auto-connect to saved printer!'),
+          );
+        }
+      }
+
+      final items = order.items
+          .map((item) => {
+                'name': item.productName,
+                'qty': item.quantity,
+                'price': item.unitPrice,
+                'total': item.total,
+              })
+          .toList();
+
+      await _printerHelper.printReceipt(
+        shopName: shop.name,
+        address1: shop.addressLine1,
+        address2: shop.addressLine2,
+        phone: shop.phoneNumber,
+        items: items,
+        total: order.grandTotal,
+        footer: shop.footerText,
+        invoiceNumber: order.invoiceNumber,
+        timestamp: order.createdAt,
+        subtotal: order.subtotal,
+        discountAmount: order.discountAmount,
+        taxRatePercent: order.taxRatePercent,
+        taxAmount: order.taxAmount,
+        paymentMethod: order.paymentMethod.label,
+        cashierName: order.cashierName,
+        amountTendered: order.amountTendered,
+        changeDue: order.changeDue,
+        currencySymbol: order.currencySymbol,
+      );
+
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Print failed: $e'));
+    }
   }
 }
