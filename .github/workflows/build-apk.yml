@@ -44,7 +44,7 @@ jobs:
         run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release --android-skip-build-dependency-validation
+        run: flutter build apk --release
 
       - name: Prepare APK artifact
         run: cp build/app/outputs/flutter-apk/app-release.apk Mobile-POS-v2.0.0.apk
