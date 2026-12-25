@@ -20,6 +20,12 @@ class ProductModel extends Product {
   @override
   @HiveField(4)
   final int stock;
+  @override
+  @HiveField(5, defaultValue: 'General')
+  final String category;
+  @override
+  @HiveField(6, defaultValue: 5)
+  final int lowStockThreshold;
 
   const ProductModel({
     required this.id,
@@ -27,12 +33,16 @@ class ProductModel extends Product {
     required this.barcode,
     required this.price,
     required this.stock,
+    this.category = 'General',
+    this.lowStockThreshold = 5,
   }) : super(
           id: id,
           name: name,
           barcode: barcode,
           price: price,
           stock: stock,
+          category: category,
+          lowStockThreshold: lowStockThreshold,
         );
 
   factory ProductModel.fromEntity(Product product) {
@@ -42,6 +52,8 @@ class ProductModel extends Product {
       barcode: product.barcode,
       price: product.price,
       stock: product.stock,
+      category: product.category,
+      lowStockThreshold: product.lowStockThreshold,
     );
   }
 
@@ -52,6 +64,8 @@ class ProductModel extends Product {
       barcode: barcode,
       price: price,
       stock: stock,
+      category: category,
+      lowStockThreshold: lowStockThreshold,
     );
   }
 }

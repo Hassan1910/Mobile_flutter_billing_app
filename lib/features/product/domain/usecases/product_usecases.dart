@@ -58,3 +58,14 @@ class GetProductByBarcodeUseCase implements UseCase<Product, String> {
     return repository.getProductByBarcode(params);
   }
 }
+
+class DecrementStockUseCase implements UseCase<void, Map<String, int>> {
+  final ProductRepository repository;
+
+  DecrementStockUseCase(this.repository);
+
+  @override
+  Future<Either<Failure, void>> call(Map<String, int> params) {
+    return repository.decrementStock(params);
+  }
+}

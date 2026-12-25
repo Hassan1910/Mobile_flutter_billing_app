@@ -7,6 +7,8 @@ class Shop extends Equatable {
   final String phoneNumber;
   final String upiId;
   final String footerText;
+  final String currencySymbol;
+  final double taxRatePercent;
 
   const Shop({
     this.name = '',
@@ -15,6 +17,8 @@ class Shop extends Equatable {
     this.phoneNumber = '',
     this.upiId = '',
     this.footerText = '',
+    this.currencySymbol = '₹',
+    this.taxRatePercent = 0.0,
   });
 
   Shop copyWith({
@@ -24,6 +28,8 @@ class Shop extends Equatable {
     String? phoneNumber,
     String? upiId,
     String? footerText,
+    String? currencySymbol,
+    double? taxRatePercent,
   }) {
     return Shop(
       name: name ?? this.name,
@@ -32,10 +38,20 @@ class Shop extends Equatable {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       upiId: upiId ?? this.upiId,
       footerText: footerText ?? this.footerText,
+      currencySymbol: currencySymbol ?? this.currencySymbol,
+      taxRatePercent: taxRatePercent ?? this.taxRatePercent,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [name, addressLine1, addressLine2, phoneNumber, upiId, footerText];
+  List<Object?> get props => [
+        name,
+        addressLine1,
+        addressLine2,
+        phoneNumber,
+        upiId,
+        footerText,
+        currencySymbol,
+        taxRatePercent,
+      ];
 }

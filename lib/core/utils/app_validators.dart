@@ -20,4 +20,32 @@ class AppValidators {
     }
     return null;
   }
+
+  static String? nonNegativeInt(String? value, {String fieldName = 'Value'}) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Please enter $fieldName';
+    }
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null) {
+      return 'Please enter a valid whole number';
+    }
+    if (parsed < 0) {
+      return '$fieldName cannot be negative';
+    }
+    return null;
+  }
+
+  static String? percentage(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+    final parsed = double.tryParse(value.trim());
+    if (parsed == null) {
+      return 'Please enter a valid percentage';
+    }
+    if (parsed < 0 || parsed > 100) {
+      return 'Tax rate must be between 0 and 100';
+    }
+    return null;
+  }
 }
